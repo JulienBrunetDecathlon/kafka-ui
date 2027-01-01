@@ -24,6 +24,7 @@ import io.kafbat.ui.model.TopicMessageEventDTO;
 import io.kafbat.ui.serdes.ConsumerRecordDeserializer;
 import io.kafbat.ui.serdes.ProducerRecordCreator;
 import io.kafbat.ui.util.KafkaClientSslPropertiesUtil;
+import io.kafbat.ui.util.KeyPartitioner;
 import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -96,6 +97,14 @@ public class MessagesService {
     return adminClientService.get(cluster)
         .flatMap(client -> client.describeTopic(topicName))
         .switchIfEmpty(Mono.error(new TopicNotFoundException()));
+  }
+
+  public Mono<Integer> getPartitionForKey(KafkaCluster cluster,
+                                          String topicName,
+                                          String key,
+                                          KeyPartitioner.Algorithm algorithm) {
+    return withExistingTopic(cluster, topicName)
+        .map(topic -> KeyPartitioner.partition(key, topic.partitions().size(), algorithm));
   }
 
   public static SmartFilterTestExecutionResultDTO execSmartFilterTest(SmartFilterTestExecutionDTO execData) {

@@ -190,6 +190,58 @@ export function useMessagesFilters(topicName: string) {
     });
   };
 
+  const setKeySearch = (
+    value: string,
+    partition: number,
+    filter: AdvancedFilter
+  ) => {
+    setMessagesFiltersField(MessagesFilterKeys.stringFilter, value);
+    setMessagesFiltersField(
+      MessagesFilterKeys.partitions,
+      partition.toString()
+    );
+    setMessagesFiltersField(MessagesFilterKeys.smartFilterId, filter.filterCode);
+    setMessagesFiltersField(MessagesFilterKeys.activeFilterId, filter.id);
+    setSearchParams((params) => {
+      params.set(MessagesFilterKeys.stringFilter, value);
+      params.set(MessagesFilterKeys.partitions, partition.toString());
+      params.set(MessagesFilterKeys.smartFilterId, filter.filterCode);
+      params.set(MessagesFilterKeys.activeFilterId, filter.id);
+      params.delete(MessagesFilterKeys.cursor);
+      return params;
+    });
+  };
+
+  const clearKeySearch = (partitions: string[], clearSearch = false) => {
+    if (partitions.length) {
+      setMessagesFiltersField(
+        MessagesFilterKeys.partitions,
+        partitions.join(',')
+      );
+    } else {
+      removeMessagesFiltersField(MessagesFilterKeys.partitions);
+    }
+    if (clearSearch) {
+      removeMessagesFiltersField(MessagesFilterKeys.stringFilter);
+    }
+    removeMessagesFiltersField(MessagesFilterKeys.smartFilterId);
+    removeMessagesFiltersField(MessagesFilterKeys.activeFilterId);
+    setSearchParams((params) => {
+      if (partitions.length) {
+        params.set(MessagesFilterKeys.partitions, partitions.join(','));
+      } else {
+        params.delete(MessagesFilterKeys.partitions);
+      }
+      if (clearSearch) {
+        params.delete(MessagesFilterKeys.stringFilter);
+      }
+      params.delete(MessagesFilterKeys.smartFilterId);
+      params.delete(MessagesFilterKeys.activeFilterId);
+      params.delete(MessagesFilterKeys.cursor);
+      return params;
+    });
+  };
+
   const setPartition = (values: Option[]) => {
     setSearchParams((params) => {
       params.delete(MessagesFilterKeys.partitions);
@@ -261,6 +313,8 @@ export function useMessagesFilters(topicName: string) {
     setOffsetValue,
     search,
     setSearch,
+    setKeySearch,
+    clearKeySearch,
     partitions,
     setPartition,
     smartFilter,

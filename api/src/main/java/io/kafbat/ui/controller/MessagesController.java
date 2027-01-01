@@ -27,12 +27,16 @@ import io.kafbat.ui.serde.api.Serde;
 import io.kafbat.ui.service.DeserializationService;
 import io.kafbat.ui.service.MessagesService;
 import io.kafbat.ui.service.mcp.McpTool;
+import io.kafbat.ui.util.KeyPartitioner;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
@@ -46,6 +50,25 @@ public class MessagesController extends AbstractController implements MessagesAp
 
   private final MessagesService messagesService;
   private final DeserializationService deserializationService;
+
+  @GetMapping("/api/clusters/{clusterName}/topics/{topicName}/messages/key-partition")
+  public Mono<ResponseEntity<Integer>> getKeyPartition(
+      @PathVariable("clusterName") String clusterName,
+      @PathVariable("topicName") String topicName,
+      @RequestParam("key") String key,
+      @RequestParam("algorithm") KeyPartitioner.Algorithm algorithm,
+      ServerWebExchange exchange) {
+    var context = AccessContext.builder()
+        .cluster(clusterName)
+        .topicActions(topicName, MESSAGES_READ)
+        .operationName("getTopicKeyPartition")
+        .build();
+
+    return validateAccess(context)
+        .then(messagesService.getPartitionForKey(getCluster(clusterName), topicName, key, algorithm))
+        .map(ResponseEntity::ok)
+        .doOnEach(sig -> audit(context, sig));
+  }
 
   @Override
   public Mono<ResponseEntity<Void>> deleteTopicMessages(

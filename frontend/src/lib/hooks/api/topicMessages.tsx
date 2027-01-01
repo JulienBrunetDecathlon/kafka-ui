@@ -28,6 +28,40 @@ interface UseTopicMessagesProps {
   topicName: TopicName;
 }
 
+export type KeyPartitionAlgorithm = 'KAFKA' | 'CRC32';
+
+export async function getKeyPartition({
+  clusterName,
+  topicName,
+  key,
+  algorithm,
+}: {
+  clusterName: ClusterName;
+  topicName: TopicName;
+  key: string;
+  algorithm: KeyPartitionAlgorithm;
+}) {
+  const query = new URLSearchParams({ key, algorithm });
+  const response = await fetch(
+    `${BASE_PARAMS.basePath}/api/clusters/${encodeURIComponent(
+      clusterName
+    )}/topics/${encodeURIComponent(
+      topicName
+    )}/messages/key-partition?${query.toString()}`
+  );
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  const partition: unknown = await response.json();
+  if (typeof partition !== 'number' || !Number.isInteger(partition)) {
+    throw new Error('The server returned an invalid partition number.');
+  }
+
+  return partition;
+}
+
 export const useTopicMessages = ({
   clusterName,
   topicName,
